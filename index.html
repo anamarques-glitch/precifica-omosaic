@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Precificação de imóveis · Mosaic Homes</title>
+<meta name="claude:search" content="Ferramenta de precificação de imóveis para corretores: compara vendas registradas e anúncios à venda, ajusta cada comparável pelo estado (reformado ou não) e calcula valor de mercado, faixa e preço de anúncio. Gera argumentos, mensagem para o proprietário e um laudo de avaliação para imprimir. Visual sóbrio em verde-oliva, com régua de R$ por m².">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -161,6 +162,24 @@ table.t{border-collapse:collapse;width:100%;font-size:13.5px;min-width:720px}
 .laudo .foot{display:flex;justify-content:space-between;font-weight:600;font-size:11.5px;margin-top:16px}
 .laudo .src{font-size:9px;font-weight:600}
 
+[hidden]{display:none!important}
+/* estado */
+.t td .inp.est{padding:5px 4px;font-size:13px;min-width:150px}
+.estcell{display:flex;flex-direction:column;gap:2px}
+.estrow{display:flex;gap:4px;align-items:center}
+.emot{font-size:11.5px;color:var(--muted);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emot.bad{color:var(--warn)}
+.vbtn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.vbtn:hover{border-color:var(--olive)}
+.vbtn[disabled]{opacity:.5;cursor:default}
+.adj{display:block;font-size:11.5px;color:var(--muted)}
+.pesos{display:flex;flex-wrap:wrap;gap:8px}
+.pesos label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
+.pesos input{width:74px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13.5px}
+.drop.drag{border-color:var(--olive);background:var(--surface)}
+.grp{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:8px}
+.grp dt{color:var(--muted)} .grp dd{margin:0;text-align:right}
 /* claude */
 .ai{border:1px solid var(--olive);border-radius:14px;padding:18px 20px;margin-bottom:36px;background:var(--surface)}
 .ai h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
@@ -237,6 +256,13 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
       <div class="f"><label for="i-vagas">Vagas</label><input class="inp num" id="i-vagas" data-k="vagas" inputmode="numeric"></div>
       <div class="f"><label for="i-iptu">IPTU</label><input class="inp" id="i-iptu" data-k="iptu" placeholder="R$ 1.321,50 (10x)"></div>
       <div class="f"><label for="i-cond">Condomínio</label><input class="inp" id="i-cond" data-k="condominio" placeholder="R$"></div>
+      <div class="f wide"><label for="p-cons">Estado do imóvel</label>
+        <select class="inp" id="p-cons">
+          <option value="reformado">Reformado ou novo</option>
+          <option value="bom">Original, bem conservado</option>
+          <option value="regular">Precisa de pequena reforma</option>
+          <option value="reforma">Precisa de reforma grande</option>
+        </select></div>
       <div class="f"><label for="i-exp">Expectativa do proprietário</label><input class="inp num" id="i-exp" data-k="expectativa" inputmode="decimal" placeholder="R$"></div>
       <div class="f full two-col" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 14px">
         <div class="f"><label for="i-dif">Pontos de diferenciação</label><textarea class="inp" id="i-dif" data-k="diferenciais" placeholder="- localização residencial próxima ao comércio&#10;- planta bem resolvida&#10;- luz, ventilação"></textarea></div>
@@ -253,7 +279,7 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
       <p class="note" style="margin:0;flex:1;min-width:220px">Corrige o R$/m² das vendas antigas para hoje. Uma venda de 2023 com 5% ao ano vale cerca de 16% a mais em 2026.</p>
     </div>
     <div class="tbl-wrap"><table class="t">
-      <thead><tr><th>Usar</th><th>Data</th><th>Endereço / unidade</th><th class="num">Área ITBI m²</th><th class="num">Área útil m²</th><th class="num">Valor de venda</th><th class="num">R$/m² hoje</th><th></th></tr></thead>
+      <thead><tr><th>Usar</th><th>Data</th><th>Endereço / unidade</th><th class="num">Área ITBI m²</th><th class="num">Área útil m²</th><th class="num">Valor de venda</th><th>Estado</th><th class="num">R$/m² hoje</th><th></th></tr></thead>
       <tbody id="txBody"></tbody>
     </table></div>
     <div class="tbl-actions">
@@ -270,15 +296,18 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
       <div class="f"><label for="p-desc">Desconto de negociação (%)</label><input class="inp num" id="p-desc" data-p="desconto" inputmode="decimal"></div>
       <p class="note" style="margin:0;flex:1;min-width:220px">Diferença esperada entre o preço anunciado e o preço fechado. O cálculo usa o R$/m² do anúncio já com esse desconto.</p>
     </div>
-    <div class="tbl-wrap"><table class="t">
-      <thead><tr><th>Usar</th><th>Endereço / código</th><th class="num">Área útil m²</th><th class="num">Preço anunciado</th><th class="num">Dias à venda</th><th>Link</th><th class="num">R$/m² anúncio</th><th>Tempo de mercado</th><th></th></tr></thead>
+    <div class="tbl-wrap"><table class="t" style="min-width:1080px">
+      <thead><tr><th>Usar</th><th style="min-width:210px">Endereço / código</th><th class="num">Área útil m²</th><th class="num">Preço anunciado</th><th class="num">Dias à venda</th><th>Link</th><th>Estado</th><th class="num">R$/m² anúncio</th><th>Tempo de mercado</th><th></th></tr></thead>
       <tbody id="anBody"></tbody>
     </table></div>
     <div class="tbl-actions">
       <button class="btn small" data-add="an">Adicionar anúncio</button>
       <button class="btn small" data-import="an">Colar do Captei ou planilha</button>
+      <button class="btn small primary" id="btnVerTodos" hidden>Conferir estado de todos pelos links</button>
+      <button class="btn small ghost" id="btnVerParar" hidden>Parar</button>
+      <span class="note" id="verTodosSt" style="margin:0" role="status"></span>
     </div>
-    <p class="note">Em “Dias à venda” você pode digitar o número de dias ou a data em que o anúncio entrou (ex.: 12/03/2025).</p>
+    <p class="note">O estado (reformado ou não) muda muito o valor. Confira cada anúncio pelo botão “Ver fotos”: o Claude olha as fotos e diz se é reformado. Em “Dias à venda” você pode digitar o número de dias ou a data em que o anúncio entrou (ex.: 12/03/2025).</p>
   </section>
 
   <!-- 4 -->
@@ -287,14 +316,22 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
     <div class="params" style="background:transparent;padding:0">
       <div class="f" style="width:auto"><label>Base do cálculo</label>
         <div class="seg" id="baseSeg"><button type="button" data-v="ambos">Vendas e anúncios</button><button type="button" data-v="anuncios">Só anúncios</button><button type="button" data-v="transacoes">Só vendas</button></div></div>
-      <div class="f" style="width:240px"><label for="p-cons">Estado de conservação</label>
-        <select class="inp" id="p-cons">
-          <option value="reformado">Reformado ou novo (+8%)</option>
-          <option value="bom">Bom (0%)</option>
-          <option value="regular">Precisa de pequena reforma (−8%)</option>
-          <option value="reforma">Reforma grande (−18%)</option>
-        </select></div>
       <div class="f"><label for="p-margem">Margem no preço de anúncio (%)</label><input class="inp num" id="p-margem" data-p="margem" inputmode="decimal"></div>
+    </div>
+    <div class="params">
+      <div class="f" style="width:300px"><label for="p-modo">Comparação pelo estado</label>
+        <select class="inp" id="p-modo">
+          <option value="ajustar">Ajustar cada comparável ao estado do imóvel</option>
+          <option value="mesmo">Usar só reformado com reformado, ou não reformado com não reformado</option>
+        </select></div>
+      <div class="f" style="width:auto"><label>Peso de cada estado (%)</label>
+        <div class="pesos">
+          <label>Reformado<input class="inp num" data-peso="reformado" inputmode="decimal"></label>
+          <label>Original<input class="inp num" data-peso="bom" inputmode="decimal"></label>
+          <label>Pequena reforma<input class="inp num" data-peso="regular" inputmode="decimal"></label>
+          <label>Reforma grande<input class="inp num" data-peso="reforma" inputmode="decimal"></label>
+        </div></div>
+      <p class="note" style="margin:0;flex-basis:100%">Exemplo: com os pesos padrão, um anúncio reformado a R$ 15.000/m² conta como cerca de R$ 13.900/m² para um imóvel original. Comparáveis sem estado conferido contam como “original”.</p>
     </div>
     <div class="tbl-wrap"><table class="t" style="min-width:420px">
       <thead><tr><th>Ajuste</th><th class="num" style="width:120px">%</th><th style="width:40px"></th></tr></thead>
@@ -327,6 +364,7 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
     <div class="sub" id="rFaixa">Preencha a área e pelo menos um comparável.</div>
     <div class="ruler" id="ruler"></div>
     <dl class="kv" id="rKv"></dl>
+    <div id="rEstado"></div>
     <div class="sep"></div>
     <h3 style="margin-bottom:10px">Argumentos para a conversa</h3>
     <ul class="args" id="rArgs"><li>Os argumentos aparecem quando houver comparáveis.</li></ul>
@@ -358,6 +396,20 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
     <button class="btn primary" id="dlgOk">Adicionar linhas</button>
   </div>
 </dialog>
+<dialog id="dlgVer">
+  <h3>Conferir o estado do imóvel</h3>
+  <p class="note" id="verQual" style="margin:0 0 6px"></p>
+  <p class="note" id="verLinkWrap" style="margin:0 0 10px"><a id="verLink" href="#" target="_blank" rel="noopener" style="color:var(--tx)">Abrir o anúncio em outra aba</a></p>
+  <div class="drop" id="verDrop">Cole (Ctrl+V) ou arraste aqui prints das fotos internas: sala, cozinha e banheiros.<br>
+    <label class="btn small" style="margin-top:8px;display:inline-block">Escolher fotos<input type="file" id="verFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label></div>
+  <div class="thumbs" id="verThumbs"></div>
+  <p class="note" id="verHelp"></p>
+  <div class="parecer" id="verRes" role="status"></div>
+  <div class="tbl-actions" style="justify-content:flex-end">
+    <button class="btn" id="verFechar">Fechar</button>
+    <button class="btn primary" id="verGo">Conferir com Claude</button>
+  </div>
+</dialog>
 <dialog id="dlgLogin" style="width:min(380px,92vw)">
   <h3>Entrar</h3>
   <p class="note" style="margin:0 0 12px">Para usar o Claude, digite a senha da Mosaic. Você só precisa fazer isso uma vez neste navegador.</p>
@@ -375,8 +427,13 @@ dialog h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0 0 4
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const KEY="mosaic-precificacao-v1";
-const CONS={reformado:8,bom:0,regular:-8,reforma:-18};
-const CONS_TXT={reformado:"reformado",bom:"bom",regular:"regular",reforma:"precisa de reforma"};
+const PESOS_PADRAO={reformado:8,bom:0,regular:-8,reforma:-18};
+const CONS_TXT={reformado:"reformado",bom:"original, bem conservado",regular:"precisa de pequena reforma",reforma:"precisa de reforma grande"};
+const EST_CURTO={reformado:"Reformado",bom:"Original",regular:"Pequena reforma",reforma:"Reforma grande"};
+const ESTADOS=["reformado","bom","regular","reforma"];
+function peso(k){const p=(S.params.pesos||PESOS_PADRAO)[k];const n=num(p);return isNaN(n)?(PESOS_PADRAO[k]||0):n}
+const grupo=e=>e==="reformado"?"ref":"nao";
+function fatorEstado(est){return (1+peso(S.params.conservacao)/100)/(1+peso(est||"bom")/100)}
 const SUGEST=[["Vaga a mais que a média",3],["Andar alto ou vista",5],["Sem lazer no condomínio",-5],["Área externa pequena",-3],["Rua barulhenta",-5],["Planta muito procurada",4]];
 let uid=Date.now();
 const nid=()=>"r"+(uid++).toString(36);
@@ -384,7 +441,7 @@ const nid=()=>"r"+(uid++).toString(36);
 function blank(){
   return {id:nid(),criado:new Date().toISOString(),
     imovel:{endereco:"",bairro:"",proprietario:"",tipo:"apartamento",areaUtil:"",areaTerreno:"",dorms:"",suites:"",vagas:"",iptu:"",condominio:"",expectativa:"",diferenciais:"",vulnerabilidades:"",corretores:"",dataLaudo:hojeISO()},
-    params:{valorizacao:5,desconto:10,margem:5,base:"ambos",conservacao:"bom"},
+    params:{valorizacao:5,desconto:10,margem:5,base:"ambos",conservacao:"bom",modoEstado:"ajustar",pesos:Object.assign({},PESOS_PADRAO)},
     tx:[],an:[],ajustes:[],conclusao:"",conclusaoEditada:false};
 }
 let S=blank();
@@ -453,13 +510,15 @@ function txCalc(t){
   const anos=d?Math.max(0,(Date.now()-d.getTime())/(365.25*864e5)):0;
   const fator=Math.pow(1+(num(S.params.valorizacao)||0)/100,anos);
   const m=area>0&&v>0?v/area*fator:NaN;
-  return {m2:m,fonte,valor:v,valorHoje:v>0?v*fator:NaN,anos};
+  const fe=fatorEstado(t.estado);
+  return {m2:m,m2Adj:m*fe,fe,fonte,valor:v,valorHoje:v>0?v*fator:NaN,anos};
 }
 function anCalc(a){
   const v=num(a.valor), ar=num(a.area);
   const m=ar>0&&v>0?v/ar:NaN;
   const desc=(num(S.params.desconto)||0)/100;
-  return {m2:m,m2Fech:m*(1-desc),dias:diasDe(a.dias)};
+  const fe=fatorEstado(a.estado);
+  return {m2:m,m2Fech:m*(1-desc),m2Adj:m*(1-desc)*fe,fe,dias:diasDe(a.dias)};
 }
 function tempoTag(d){
   if(d==null) return ["mut","sem dado"];
@@ -469,7 +528,7 @@ function tempoTag(d){
   const anos=d/365; return ["bad","parado há "+(anos<2?"mais de 1 ano":Math.floor(anos)+" anos")];
 }
 function ajusteTotal(){
-  let t=CONS[S.params.conservacao]||0;
+  let t=0;
   S.ajustes.forEach(a=>{const n=num(a.pct); if(!isNaN(n)) t+=n});
   return t;
 }
@@ -479,9 +538,19 @@ function compute(){
   const ans=S.an.map(a=>({a,c:anCalc(a)}));
   const txM=txs.filter(x=>x.t.usar&&isFinite(x.c.m2)).map(x=>x.c.m2);
   const anM=ans.filter(x=>x.a.usar&&isFinite(x.c.m2Fech)).map(x=>x.c.m2Fech);
-  let pool=S.params.base==="anuncios"?anM:S.params.base==="transacoes"?txM:[...txM,...anM];
+  const gs=grupo(S.params.conservacao);
+  const okTx=x=>x.t.usar&&isFinite(x.c.m2Adj), okAn=x=>x.a.usar&&isFinite(x.c.m2Adj);
+  let selTx=txs.filter(okTx), selAn=ans.filter(okAn), estadoFallback=false;
+  if(S.params.modoEstado==="mesmo"){
+    const fTx=selTx.filter(x=>x.t.estado&&grupo(x.t.estado)===gs), fAn=selAn.filter(x=>x.a.estado&&grupo(x.a.estado)===gs);
+    const n=(S.params.base==="anuncios"?0:fTx.length)+(S.params.base==="transacoes"?0:fAn.length);
+    if(n){selTx=fTx;selAn=fAn}else estadoFallback=true;
+  }
+  const txA=selTx.map(x=>x.c.m2Adj), anA=selAn.map(x=>x.c.m2Adj);
+  let pool=S.params.base==="anuncios"?anA:S.params.base==="transacoes"?txA:[...txA,...anA];
   const aj=ajusteTotal();
-  const r={area,txs,ans,txM,anM,pool,aj,ok:false};
+  const usados=[...(S.params.base==="anuncios"?[]:selTx.map(x=>x.t)),...(S.params.base==="transacoes"?[]:selAn.map(x=>x.a))];
+  const r={area,txs,ans,txM,anM,txA,anA,pool,aj,ok:false,estadoFallback,nVerif:usados.filter(x=>x.estado).length,nUsados:usados.length};
   if(area>0&&pool.length){
     r.ok=true;
     r.base=median(pool); r.q1=quantile(pool,.25); r.q3=quantile(pool,.75);
@@ -543,21 +612,47 @@ function argumentos(r){
       out.push({t:`A expectativa de ${brlM(r.exp)} está ${Math.abs(d).toFixed(0)}% abaixo do valor estimado. Vale mostrar ao proprietário que há espaço para pedir mais.`});
     } else out.push({t:`A expectativa do proprietário (${brlM(r.exp)}) está alinhada com o mercado.`});
   }
+  const g=gruposEstado(r);
+  const subj=S.params.conservacao, ehRef=subj==="reformado";
+  if(g.ref.n&&g.nao.n){
+    const dif=(g.ref.m/g.nao.m-1)*100;
+    out.push({t:`Entre os anúncios conferidos, os reformados pedem em média ${m2(g.ref.m)} e os não reformados ${m2(g.nao.m)}, ${Math.abs(dif).toFixed(0)}% de diferença. Como o imóvel é ${CONS_TXT[subj]}, a comparação justa é com os ${ehRef?"reformados":"não reformados"}.`});
+    if(!ehRef&&r.expM2&&r.expM2>=g.nao.m*1.1) out.push({t:`A expectativa de ${m2(r.expM2)} está ${r.expM2>g.ref.m*1.03?"acima até":"no nível"} dos anúncios reformados (${m2(g.ref.m)}), mas o imóvel ${subj==="bom"?"não é reformado":CONS_TXT[subj]}. O comprador vai somar o custo da obra ao preço.`,w:true});
+  } else if(!ehRef&&g.ref.n&&r.expM2&&r.expM2>=g.ref.m*0.9){
+    out.push({t:`A expectativa de ${m2(r.expM2)} está ${r.expM2>g.ref.m*1.03?"acima até":"no nível"} dos anúncios reformados (${m2(g.ref.m)}), mas o imóvel ${subj==="bom"?"não é reformado":CONS_TXT[subj]}.`,w:true});
+  }
+  if(r.ok&&r.nUsados&&r.nVerif<r.nUsados){
+    const falta=r.ans.filter(x=>x.a.usar&&!x.a.estado&&num(x.a.valor)>0).length;
+    if(falta) out.push({t:`${falta} anúncio(s) ainda sem estado conferido. Eles contam como “original”; confira as fotos para a comparação ficar justa.`,w:true});
+  }
+  if(r.estadoFallback) out.push({t:`Nenhum comparável conferido no mesmo estado do imóvel. O cálculo usou todos, ajustados pelo peso de cada estado.`,w:true});
   if(r.ok&&r.aj) out.push({t:`Os ajustes deste imóvel somam ${pct(r.aj)} sobre a média dos comparáveis (${ajustesTexto()}).`});
   if(r.ok&&r.pool.length<3) out.push({t:"Poucos comparáveis no cálculo. Adicione mais vendas ou anúncios para a faixa ficar confiável.",w:true});
   return out;
 }
 function ajustesTexto(){
-  const p=[`conservação ${CONS_TXT[S.params.conservacao]} ${pct(CONS[S.params.conservacao])}`];
+  const p=[];
   S.ajustes.forEach(a=>{const n=num(a.pct); if(a.nome&&!isNaN(n)&&n) p.push(`${a.nome.toLowerCase()} ${pct(n)}`)});
-  return p.join(", ");
+  return p.join(", ")||"nenhum";
+}
+function gruposEstado(r){
+  const it=r.ans.filter(x=>x.a.usar&&x.a.estado&&isFinite(x.c.m2));
+  const ref=it.filter(x=>x.a.estado==="reformado").map(x=>x.c.m2), nao=it.filter(x=>x.a.estado!=="reformado").map(x=>x.c.m2);
+  return {ref:{n:ref.length,m:median(ref)},nao:{n:nao.length,m:median(nao)}};
+}
+function estSelect(row){
+  return `<select class="inp est" data-f="estado" aria-label="Estado do imóvel"><option value="">Não conferido</option>${ESTADOS.map(e=>`<option value="${e}" ${row.estado===e?"selected":""}>${EST_CURTO[e]}</option>`).join("")}</select>`;
+}
+function estMotivo(row){
+  if(row.estadoMotivo) return `<span class="emot ${row.estadoErro?"bad":""}" title="${esc(row.estadoMotivo)}">${row.estadoFonte==="claude"?"Claude: ":""}${esc(row.estadoMotivo)}</span>`;
+  return "";
 }
 
 /* ---------- render tables ---------- */
 function inp(k,v,cls,ph){return `<input class="inp ${cls||""}" data-f="${k}" value="${esc(v)}" placeholder="${ph||""}" ${cls&&cls.includes("num")?'inputmode="decimal"':""}>`}
 function renderTx(){
   const b=$("#txBody");
-  if(!S.tx.length){b.innerHTML=`<tr><td colspan="8" class="empty">Nenhuma venda ainda. Cole as transações do prédio ou da rua (Pilar → Transações) ou do ITBI.</td></tr>`;return}
+  if(!S.tx.length){b.innerHTML=`<tr><td colspan="9" class="empty">Nenhuma venda ainda. Cole as transações do prédio ou da rua (Pilar → Transações) ou do ITBI.</td></tr>`;return}
   b.innerHTML=S.tx.map(t=>`<tr data-id="${t.id}" data-list="tx" class="${t.usar?"":"off"}">
     <td><input type="checkbox" data-f="usar" ${t.usar?"checked":""} aria-label="Usar no cálculo"></td>
     <td style="width:110px">${inp("data",t.data,"","dd/mm/aaaa")}</td>
@@ -565,12 +660,13 @@ function renderTx(){
     <td style="width:100px">${inp("areaItbi",t.areaItbi,"num")}</td>
     <td style="width:100px">${inp("areaUtil",t.areaUtil,"num","opcional")}</td>
     <td style="width:140px">${inp("valor",t.valor,"num","R$")}</td>
+    <td><div class="estcell">${estSelect(t)}${estMotivo(t)}</div></td>
     <td class="calc" data-out="m2"></td>
     <td><button class="x" data-del aria-label="Remover">×</button></td></tr>`).join("");
 }
 function renderAn(){
   const b=$("#anBody");
-  if(!S.an.length){b.innerHTML=`<tr><td colspan="9" class="empty">Nenhum anúncio ainda. Busque no Captei imóveis com o mesmo perfil e cole aqui.</td></tr>`;return}
+  if(!S.an.length){b.innerHTML=`<tr><td colspan="10" class="empty">Nenhum anúncio ainda. Busque no Captei imóveis com o mesmo perfil e cole aqui.</td></tr>`;return}
   b.innerHTML=S.an.map(a=>`<tr data-id="${a.id}" data-list="an" class="${a.usar?"":"off"}">
     <td><input type="checkbox" data-f="usar" ${a.usar?"checked":""} aria-label="Usar no cálculo"></td>
     <td>${inp("endereco",a.endereco,"","Endereço ou código")}</td>
@@ -578,13 +674,14 @@ function renderAn(){
     <td style="width:140px">${inp("valor",a.valor,"num","R$")}</td>
     <td style="width:110px">${inp("dias",a.dias,"num","dias ou data")}</td>
     <td style="width:120px">${inp("link",a.link,"","https://")}</td>
+    <td><div class="estcell"><div class="estrow">${estSelect(a)}${modoAI?`<button class="vbtn" data-ver ${verificando.has(a.id)?"disabled":""}>${verificando.has(a.id)?"Conferindo…":"Ver fotos"}</button>`:""}</div>${estMotivo(a)}</div></td>
     <td class="calc" data-out="m2"></td>
     <td data-out="tempo"></td>
     <td><button class="x" data-del aria-label="Remover">×</button></td></tr>`).join("");
 }
 function renderAj(){
   const b=$("#ajBody");
-  const cons=`<tr><td style="padding:10px 8px">Estado de conservação: ${CONS_TXT[S.params.conservacao]}</td><td class="calc">${pct(CONS[S.params.conservacao])}</td><td></td></tr>`;
+  const cons=`<tr><td colspan="3" style="padding:10px 8px;color:var(--muted)">O estado do imóvel (${CONS_TXT[S.params.conservacao]}) já entra na comparação: cada comparável é ajustado ao mesmo estado. Aqui ficam só os outros ajustes.</td></tr>`;
   b.innerHTML=cons+S.ajustes.map(a=>`<tr data-id="${a.id}" data-list="aj">
     <td>${inp("nome",a.nome,"","Descreva o ajuste")}</td>
     <td>${inp("pct",a.pct,"num","0")}</td>
@@ -595,12 +692,17 @@ function renderAll(){
   $$("[data-k]").forEach(e=>{e.value=S.imovel[e.dataset.k]??""});
   $$("[data-p]").forEach(e=>{e.value=S.params[e.dataset.p]??""});
   $("#p-cons").value=S.params.conservacao;
+  if(!S.params.pesos) S.params.pesos=Object.assign({},PESOS_PADRAO);
+  if(!S.params.modoEstado) S.params.modoEstado="ajustar";
+  $("#p-modo").value=S.params.modoEstado;
+  $$("[data-peso]").forEach(e=>{e.value=S.params.pesos[e.dataset.peso]??""});
   $$("#tipoSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.imovel.tipo));
   $$("#baseSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.params.base));
   renderTx();renderAn();renderAj();update();
 }
 
 /* ---------- update outputs ---------- */
+function adjTxt(c){return isFinite(c.m2)&&Math.abs(c.fe-1)>0.001?`<span class="adj" title="Ajustado ao estado do imóvel avaliado">≈ ${m2(c.m2Adj)} ajustado</span>`:""}
 function update(){
   const r=compute();
   // row outputs
@@ -608,12 +710,12 @@ function update(){
     const tr=document.querySelector(`tr[data-id="${t.id}"]`); if(!tr) return;
     const cell=tr.querySelector('[data-out="m2"]');
     if(c.fonte==="itbi-apto") cell.innerHTML=`<span class="tag mut" title="Em apartamentos a área do ITBI inclui áreas comuns. Informe a área útil para usar no cálculo.">falta área útil</span>`;
-    else if(c.fonte==="predio") cell.innerHTML=`${m2(c.m2)} <span class="tag ok" title="Mesmo prédio do imóvel avaliado: calculado com a área útil dele (mesma planta).">prédio</span>`;
-    else cell.textContent=m2(c.m2);
+    else if(c.fonte==="predio") cell.innerHTML=`${m2(c.m2)} <span class="tag ok" title="Mesmo prédio do imóvel avaliado: calculado com a área útil dele (mesma planta).">prédio</span>${adjTxt(c)}`;
+    else cell.innerHTML=m2(c.m2)+adjTxt(c);
   });
   r.ans.forEach(({a,c})=>{
     const tr=document.querySelector(`tr[data-id="${a.id}"]`); if(!tr) return;
-    tr.querySelector('[data-out="m2"]').textContent=m2(c.m2);
+    tr.querySelector('[data-out="m2"]').innerHTML=m2(c.m2)+(isFinite(c.m2)&&Math.abs(c.fe-1)>0.001?`<span class="adj" title="Com desconto de negociação e ajustado ao estado do imóvel avaliado">≈ ${m2(c.m2Adj)} ajustado</span>`:"");
     const [cls,txt]=tempoTag(c.dias);
     tr.querySelector('[data-out="tempo"]').innerHTML=`<span class="tag ${cls}">${txt}</span>`+(mesmoPredio(a.endereco)?` <span class="tag ok">mesmo prédio</span>`:"");
   });
@@ -629,10 +731,23 @@ function update(){
     kv.push(["R$/m² do imóvel",m2(r.m2)]);
     kv.push(["Mediana dos comparáveis",m2(r.base)]);
     kv.push(["Ajustes",pct(r.aj)]);
-    kv.push(["Comparáveis no cálculo",`${r.pool.length} (${r.txM.length} vendas, ${r.anM.length} anúncios)`.replace(/\(.*\)/,S.params.base==="ambos"?`(${r.txM.length} vendas, ${r.anM.length} anúncios)`:S.params.base==="anuncios"?`(anúncios)`:`(vendas)`)]);
+    kv.push(["Comparáveis no cálculo",`${r.pool.length} `+(S.params.base==="ambos"?`(${r.txA.length} vendas, ${r.anA.length} anúncios)`:S.params.base==="anuncios"?`(anúncios)`:`(vendas)`)]);
+    kv.push(["Com estado conferido",`${r.nVerif} de ${r.nUsados}`]);
   }
   if(r.exp) kv.push(["Expectativa do proprietário",brl(r.exp)]);
   $("#rKv").innerHTML=kv.map(([k,v,h])=>`<dt>${k}</dt><dd class="${h?"hl":""}">${v}</dd>`).join("");
+  {
+    const g=gruposEstado(r), subj=S.params.conservacao;
+    const semEst=r.ans.filter(x=>x.a.usar&&!x.a.estado&&num(x.a.valor)>0).length;
+    let h=`<div class="sep"></div><h3>Estado: ${EST_CURTO[subj]}</h3>`;
+    if(g.ref.n||g.nao.n){
+      h+=`<dl class="grp"><dt>Anúncios reformados (${g.ref.n})</dt><dd>${g.ref.n?m2(g.ref.m):"—"}</dd><dt>Anúncios não reformados (${g.nao.n})</dt><dd>${g.nao.n?m2(g.nao.m):"—"}</dd>`;
+      if(g.ref.n&&g.nao.n) h+=`<dt>Diferença no mercado</dt><dd>${pct((g.ref.m/g.nao.m-1)*100)}</dd>`;
+      h+=`</dl>`;
+    } else h+=`<p class="sub" style="margin:4px 0 0">Nenhum anúncio com estado conferido ainda.</p>`;
+    if(semEst) h+=`<p class="sub" style="margin:8px 0 0">${semEst} anúncio(s) sem estado conferido.${modoAI==="site"&&r.ans.some(x=>x.a.usar&&!x.a.estado&&x.a.link)?` <button class="vbtn" id="btnVerTodos2">Conferir pelos links</button>`:""}</p>`;
+    $("#rEstado").innerHTML=h;
+  }
   const args=argumentos(r);
   $("#rArgs").innerHTML=args.length?args.map(a=>`<li class="${a.w?"warn":""}">${esc(a.t)}</li>`).join(""):"<li>Os argumentos aparecem quando houver comparáveis.</li>";
   drawRuler(r);
@@ -644,8 +759,8 @@ function update(){
 /* ---------- ruler ---------- */
 function drawRuler(r){
   const pts=[];
-  r.txs.forEach(({t,c})=>{if(isFinite(c.m2)) pts.push({v:c.m2,k:"tx",on:t.usar,label:t.endereco})});
-  r.ans.forEach(({a,c})=>{if(isFinite(c.m2)){const d=c.dias;pts.push({v:c.m2,k:d==null?"an":d<=90?"ok":d<=180?"warn":"bad",on:a.usar,label:a.endereco})}});
+  r.txs.forEach(({t,c})=>{if(isFinite(c.m2)) pts.push({v:c.m2,k:"tx",on:t.usar,label:t.endereco,ref:t.estado==="reformado"})});
+  r.ans.forEach(({a,c})=>{if(isFinite(c.m2)){const d=c.dias;pts.push({v:c.m2,k:d==null?"an":d<=90?"ok":d<=180?"warn":"bad",on:a.usar,label:a.endereco,ref:a.estado==="reformado"})}});
   if(!pts.length){$("#ruler").innerHTML="";return}
   const marks=[]; if(r.ok) marks.push({v:r.m2,t:"Estimado",c:"var(--olive)"}); if(r.expM2) marks.push({v:r.expM2,t:"Expectativa",c:"var(--bad)"});
   const all=[...pts.map(p=>p.v),...marks.map(m=>m.v)];
@@ -662,9 +777,10 @@ function drawRuler(r){
   const ticks=4; for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks;svg+=`<line x1="${x(v)}" x2="${x(v)}" y1="122" y2="130" stroke="var(--line)"/><text x="${x(v)}" y="144" font-size="10" text-anchor="${i===0?"start":i===ticks?"end":"middle"}" fill="var(--muted)">${(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} mil</text>`}
   marks.forEach((m,i)=>{svg+=`<line x1="${x(m.v)}" x2="${x(m.v)}" y1="${i?28:16}" y2="122" stroke="${m.c}" stroke-width="1.5" ${i?'stroke-dasharray="3 3"':""}/><text x="${Math.min(Math.max(x(m.v),30),W-30)}" y="${i?24:12}" font-size="10.5" font-weight="600" text-anchor="middle" fill="${m.c}">${m.t}</text>`});
   pts.forEach(p=>{const cx=x(p.v);const key=(p.k==="tx"?"t":"a")+Math.round(cx/6);used[key]=(used[key]||0)+1;const dy=((used[key]-1)%3)*7*(used[key]%2?1:-1);
-    svg+=`<circle cx="${cx}" cy="${rows[p.k]+dy}" r="5" fill="${col[p.k]}" fill-opacity="${p.on?.9:.25}" stroke="var(--bg)" stroke-width="1"><title>${esc(p.label||"")} · ${m2(p.v)}</title></circle>`});
+    const cy=rows[p.k]+dy, tt=`<title>${esc(p.label||"")} · ${m2(p.v)}${p.ref?" · reformado":""}</title>`;
+    svg+=p.ref?`<rect x="${cx-4.5}" y="${cy-4.5}" width="9" height="9" transform="rotate(45 ${cx} ${cy})" fill="${col[p.k]}" fill-opacity="${p.on?.9:.25}" stroke="var(--bg)" stroke-width="1">${tt}</rect>`:`<circle cx="${cx}" cy="${cy}" r="5" fill="${col[p.k]}" fill-opacity="${p.on?.9:.25}" stroke="var(--bg)" stroke-width="1">${tt}</circle>`});
   svg+=`<text x="${W/2}" y="${H-2}" font-size="10" text-anchor="middle" fill="var(--muted)">R$ por m²</text></svg>`;
-  $("#ruler").innerHTML=svg+`<div class="legend"><span><i style="background:var(--tx)"></i>venda registrada</span><span><i style="background:var(--ok)"></i>até 3 meses</span><span><i style="background:var(--warn)"></i>3 a 6 meses</span><span><i style="background:var(--bad)"></i>mais de 6 meses</span></div>`;
+  $("#ruler").innerHTML=svg+`<div class="legend"><span><i style="background:var(--tx)"></i>venda registrada</span><span><i style="background:var(--ok)"></i>até 3 meses</span><span><i style="background:var(--warn)"></i>3 a 6 meses</span><span><i style="background:var(--bad)"></i>mais de 6 meses</span>${pts.some(p=>p.ref)?`<span><i style="background:var(--muted);border-radius:1px;transform:rotate(45deg)"></i>reformado</span>`:""}</div>`;
 }
 
 /* ---------- laudo ---------- */
@@ -673,30 +789,31 @@ function conclusaoPadrao(r){
   if(!r.ok) return "";
   let s=`Após analisarmos a localização do imóvel, sua área ${isApto()?"útil":"construída"} de ${fmtNumInput(a)} m²`;
   if(t>0) s+=`, o terreno de ${fmtNumInput(t)} m² (conforme IPTU)`;
-  s+=`, suas características e diferenciais, bem como os aspectos que podem impactar sua comercialização, além da comparação com imóveis ofertados e efetivamente negociados na região, concluímos que o valor de mercado estimado para a propriedade é de ${brl(r.valor)},00, dentro de uma faixa de ${brl(r.min)},00 a ${brl(r.max)},00.`;
+  s+=`, seu estado de conservação (${CONS_TXT[S.params.conservacao]}), suas características e diferenciais, bem como os aspectos que podem impactar sua comercialização, além da comparação com imóveis ofertados e efetivamente negociados na região, considerando o estado de cada um deles, concluímos que o valor de mercado estimado para a propriedade é de ${brl(r.valor)},00, dentro de uma faixa de ${brl(r.min)},00 a ${brl(r.max)},00.`;
   return s;
 }
 function dataExtenso(iso){const d=parseDate(iso)||new Date();return d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}
 function bullets(s){return esc(s||"").trim()||"—"}
 function renderLaudo(r){
   const i=S.imovel;
-  const txRows=r.txs.filter(x=>x.t.usar&&(x.c.valor>0)).map(({t,c})=>`<tr><td>${esc(t.data)}</td><td>${esc(t.endereco)}</td><td class="n">${t.areaUtil||t.areaItbi?fmtNumInput(t.areaUtil||t.areaItbi)+" m²":""}</td><td class="n">${brl(c.valor)}</td></tr>`).join("");
-  const anRows=r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0).map(({a,c})=>{const tt=tempoTag(c.dias);return `<tr><td>${a.link?`<a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:#3f6f8f">${esc(a.endereco||a.link)}</a>`:esc(a.endereco)}</td><td class="n">${a.area?fmtNumInput(a.area)+" m²":""}</td><td class="n">${brl(num(a.valor))}</td><td class="n">${isFinite(c.m2)?m2(c.m2):""}</td><td class="n">${desdeTxt(a,c)}</td></tr>`}).join("");
+  const txEst=r.txs.some(x=>x.t.usar&&x.t.estado);
+  const txRows=r.txs.filter(x=>x.t.usar&&(x.c.valor>0)).map(({t,c})=>`<tr><td>${esc(t.data)}</td><td>${esc(t.endereco)}</td><td class="n">${t.areaUtil||t.areaItbi?fmtNumInput(t.areaUtil||t.areaItbi)+" m²":""}</td>${txEst?`<td>${t.estado?EST_CURTO[t.estado]:"—"}</td>`:""}<td class="n">${brl(c.valor)}</td></tr>`).join("");
+  const anRows=r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0).map(({a,c})=>{const tt=tempoTag(c.dias);return `<tr><td>${a.link?`<a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:#3f6f8f">${esc(a.endereco||a.link)}</a>`:esc(a.endereco)}</td><td class="n">${a.area?fmtNumInput(a.area)+" m²":""}</td><td class="n">${brl(num(a.valor))}</td><td>${a.estado?EST_CURTO[a.estado]:"—"}</td><td class="n">${isFinite(c.m2)?m2(c.m2):""}</td><td class="n">${desdeTxt(a,c)}</td></tr>`}).join("");
   const corr=(i.corretores||"").split("\n").filter(Boolean).map(esc).join("<br>");
   $("#laudo").innerHTML=`
   <div class="lhead"><div>PROPRIETÁRIO</div><div>${esc(i.proprietario)}</div><div>ENDEREÇO</div><div>${esc(i.endereco)}${i.bairro?" · "+esc(i.bairro):""}</div></div>
   <div class="ltitle"><h1>AVALIAÇÃO</h1><span class="logo">MOSAIC</span></div>
   <div class="resumo"><div>RESUMO</div>
     <div>ÁREA ÚTIL: ${i.areaUtil?fmtNumInput(i.areaUtil)+"m²":"—"}<br>DORMS: ${esc(i.dorms||"—")}${i.suites?` (${esc(i.suites)} suítes)`:""}<br>VAGAS: ${esc(i.vagas||"—")}</div>
-    <div>${i.areaTerreno?`ÁREA TERRENO: ${fmtNumInput(i.areaTerreno)}m²<br>`:""}${i.iptu?`IPTU: ${esc(i.iptu)}<br>`:""}${i.condominio?`CONDOMÍNIO: ${esc(i.condominio)}<br>`:""}ESTADO DE CONSERVAÇÃO: ${CONS_TXT[S.params.conservacao]}</div></div>
+    <div>${i.areaTerreno?`ÁREA TERRENO: ${fmtNumInput(i.areaTerreno)}m²<br>`:""}${i.iptu?`IPTU: ${esc(i.iptu)}<br>`:""}${i.condominio?`CONDOMÍNIO: ${esc(i.condominio)}<br>`:""}ESTADO: ${CONS_TXT[S.params.conservacao].toUpperCase()}</div></div>
   <div class="two">
     <div><div class="bar">PONTOS DE DIFERENCIAÇÃO</div><div class="box"><pre>${bullets(i.diferenciais)}</pre></div></div>
     <div><div class="bar">VULNERABILIDADES</div><div class="box"><pre>${bullets(i.vulnerabilidades)}</pre></div></div>
   </div>
   <div class="bar" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><span class="src">FONTE: PREFEITURA DE SÃO PAULO / ITBI · PILAR</span><span>ÚLTIMAS TRANSAÇÕES REALIZADAS NO ENTORNO</span><span style="width:120px"></span></div>
-  <div class="box">${txRows?`<table><thead><tr><th>Data</th><th>Endereço</th><th class="n">Área</th><th class="n">Valor de venda</th></tr></thead><tbody>${txRows}</tbody></table>`:"—"}</div>
+  <div class="box">${txRows?`<table><thead><tr><th>Data</th><th>Endereço</th><th class="n">Área</th>${txEst?"<th>Estado</th>":""}<th class="n">Valor de venda</th></tr></thead><tbody>${txRows}</tbody></table>`:"—"}</div>
   <div class="bar">ANÚNCIOS EXISTENTES</div>
-  <div class="box">${anRows?`<table><thead><tr><th>Imóvel</th><th class="n">Área</th><th class="n">Preço anunciado</th><th class="n">R$/m²</th><th class="n">À venda</th></tr></thead><tbody>${anRows}</tbody></table>`:"—"}</div>
+  <div class="box">${anRows?`<table><thead><tr><th>Imóvel</th><th class="n">Área</th><th class="n">Preço anunciado</th><th>Estado</th><th class="n">R$/m²</th><th class="n">À venda</th></tr></thead><tbody>${anRows}</tbody></table>`:"—"}</div>
   <div class="bar">CONCLUSÃO</div>
   <div class="box concl"><pre>${esc(S.conclusao)||"—"}</pre>${corr?`<p style="margin:16px 0 0">${corr}</p>`:""}</div>
   <div class="foot"><span>SÃO PAULO, ${dataExtenso(i.dataLaudo).toUpperCase()}</span><span>MOSAIC HOMES</span></div>`;
@@ -708,7 +825,7 @@ function laudoTexto(){
   if(i.diferenciais) t+=`\nPONTOS DE DIFERENCIAÇÃO\n${i.diferenciais}\n`;
   if(i.vulnerabilidades) t+=`\nVULNERABILIDADES\n${i.vulnerabilidades}\n`;
   const tx=r.txs.filter(x=>x.t.usar&&x.c.valor>0); if(tx.length) t+=`\nTRANSAÇÕES NO ENTORNO\n`+tx.map(({t:x,c})=>`${x.data} – ${x.endereco} – ${brl(c.valor)}`).join("\n")+"\n";
-  const an=r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0); if(an.length) t+=`\nANÚNCIOS EXISTENTES\n`+an.map(({a,c})=>`${a.endereco} – ${brl(num(a.valor))}${c.dias!=null?` – à venda ${desdeTxt(a,c)}`:""}${a.link?` – ${a.link}`:""}`).join("\n")+"\n";
+  const an=r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0); if(an.length) t+=`\nANÚNCIOS EXISTENTES\n`+an.map(({a,c})=>`${a.endereco} – ${brl(num(a.valor))}${a.estado?` – ${EST_CURTO[a.estado].toLowerCase()}`:""}${c.dias!=null?` – à venda ${desdeTxt(a,c)}`:""}${a.link?` – ${a.link}`:""}`).join("\n")+"\n";
   t+=`\nCONCLUSÃO\n${S.conclusao}\n\n${i.corretores||""}\nSão Paulo, ${dataExtenso(i.dataLaudo)}`;
   return t;
 }
@@ -789,6 +906,8 @@ $("#dlgOk").onclick=()=>{
 $$("[data-k]").forEach(e=>e.addEventListener("input",()=>{S.imovel[e.dataset.k]=e.value;update()}));
 $$("[data-p]").forEach(e=>e.addEventListener("input",()=>{S.params[e.dataset.p]=e.value;update()}));
 $("#p-cons").addEventListener("change",e=>{S.params.conservacao=e.target.value;renderAj();update()});
+$("#p-modo").addEventListener("change",e=>{S.params.modoEstado=e.target.value;update()});
+$$("[data-peso]").forEach(e=>e.addEventListener("input",()=>{if(!S.params.pesos)S.params.pesos=Object.assign({},PESOS_PADRAO);S.params.pesos[e.dataset.peso]=e.value;update()}));
 $("#tipoSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.imovel.tipo=b.dataset.v;$$("#tipoSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));update()});
 $("#baseSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.params.base=b.dataset.v;$$("#baseSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));update()});
 $("#i-concl").addEventListener("input",e=>{S.conclusao=e.target.value;S.conclusaoEditada=true;renderLaudo(update.last||compute())});
@@ -800,10 +919,11 @@ document.addEventListener("input",e=>{
   const row=listOf(tr.dataset.list).find(r=>r.id===tr.dataset.id); if(!row) return;
   row[f]=e.target.type==="checkbox"?e.target.checked:e.target.value;
   if(f==="usar") tr.classList.toggle("off",!row.usar);
+  if(f==="estado"){row.estadoFonte=row.estado?"corretor":"";row.estadoMotivo="";row.estadoErro=false;tr.dataset.list==="tx"?renderTx():renderAn()}
   update();
 });
 document.addEventListener("change",e=>{
-  const f=e.target.dataset.f; if(!f||f==="usar") return;
+  const f=e.target.dataset.f; if(!f||f==="usar"||f==="estado") return;
   if(["valor","areaItbi","areaUtil","area"].includes(f)&&e.target.value){e.target.value=fmtNumInput(e.target.value);const tr=e.target.closest("tr[data-id]");const row=listOf(tr.dataset.list).find(r=>r.id===tr.dataset.id);if(row)row[f]=e.target.value}
 });
 document.addEventListener("click",e=>{
@@ -812,6 +932,8 @@ document.addEventListener("click",e=>{
   const add=e.target.closest("[data-add]");
   if(add){const k=add.dataset.add;S[k].push(k==="tx"?{id:nid(),usar:true,data:"",endereco:"",areaItbi:"",areaUtil:"",valor:""}:{id:nid(),usar:true,endereco:"",area:"",valor:"",dias:"",link:""});k==="tx"?renderTx():renderAn();update();const rows=$$(`#${k==="tx"?"txBody":"anBody"} tr`);const last=rows[rows.length-1];last&&last.querySelector("input.inp")?.focus();return}
   const imp=e.target.closest("[data-import]"); if(imp){openImport(imp.dataset.import);return}
+  const ver=e.target.closest("[data-ver]"); if(ver){const tr=ver.closest("tr[data-id]");abrirVer(tr.dataset.id);return}
+  if(e.target.closest("#btnVerTodos2")){verificarTodos();return}
   const chip=e.target.closest("[data-chip]");
   if(chip){S.ajustes.push({id:nid(),nome:chip.dataset.chip,pct:chip.dataset.pct});renderAj();update();if(!chip.dataset.chip){const r=$$("#ajBody tr");r[r.length-1].querySelector("input").focus()}}
 });
@@ -848,6 +970,7 @@ $("#btnExemplo").onclick=()=>{
 
 /* ---------- Claude ---------- */
 let sample=null, imgs=[], maxImgs=5, ctlAi=null;
+var modoAI=null; const verificando=new Set();
 const ERR={not_granted:"Você não permitiu o uso do Claude nesta página.",rate_limited:"Muitos pedidos seguidos. Espere um minuto e tente de novo.",cancelled:"Cancelado.",images_unavailable:"Prints não estão disponíveis aqui. Cole o texto.",image_rejected:"Um dos prints não pôde ser lido. Use PNG ou JPG."};
 const errMsg=e=>(e&&e.code==="site"&&e.message)||ERR[e&&e.code]||"O Claude não conseguiu responder agora. Tente de novo em instantes.";
 function renderThumbs(){
@@ -877,7 +1000,7 @@ Extraia tudo e responda APENAS com um objeto JSON, sem texto antes ou depois, ne
 {
  "imovel": {"endereco": string|null, "bairro": string|null, "tipo": "apartamento"|"casa"|null, "areaUtil": number|null, "areaTerreno": number|null, "dorms": number|null, "suites": number|null, "vagas": number|null, "iptu": string|null, "condominio": string|null, "expectativa": number|null},
  "transacoes": [{"data": "dd/mm/aaaa", "endereco": string, "areaItbi": number|null, "areaUtil": number|null, "valor": number}],
- "anuncios": [{"endereco": string, "area": number|null, "valor": number|null, "dataAnuncio": "dd/mm/aaaa"|null, "dias": number|null, "link": string|null, "anunciante": string|null}],
+ "anuncios": [{"endereco": string, "area": number|null, "valor": number|null, "dataAnuncio": "dd/mm/aaaa"|null, "dias": number|null, "link": string|null, "anunciante": string|null, "estado": "reformado"|"bom"|"regular"|"reforma"|null, "estadoMotivo": string|null}],
  "avisos": [string]
 }
 Regras:
@@ -885,6 +1008,7 @@ Regras:
 - Nunca invente dados. Campo que não aparece fica null. Não repita o mesmo registro.
 - O "imovel" é o imóvel que está sendo avaliado (o do proprietário), não um comparável. Se o corretor disser que é igual ou do mesmo prédio que um anúncio, use as características desse anúncio.
 - Se houver um link sem os dados do anúncio, você não consegue abri-lo: coloque o link em "anuncios" com os outros campos null e explique em "avisos" que o corretor precisa colar os dados ou um print desse anúncio.
+- "estado" de cada anúncio: só preencha se os prints mostrarem fotos internas suficientes (sala, cozinha, banheiro) ou o texto do anúncio disser claramente. "reformado" = reforma recente ou novo; "bom" = original, conservado; "regular" = precisa de pequena reforma; "reforma" = precisa de reforma grande. Na dúvida, null. "estadoMotivo": frase curta com o que se vê.
 - Em "avisos", em português e curto, aponte só o que o corretor precisa conferir (ex.: data ilegível, área ausente). Lista vazia se estiver tudo certo.
 
 Material do corretor:
@@ -908,7 +1032,7 @@ function applyExtract(d){
     if(!a) return;
     const end=[a.endereco,a.anunciante?`(${a.anunciante})`:""].filter(Boolean).join(" ");
     if(S.an.some(x=>(x.link&&a.link&&x.link===a.link)||(x.endereco===end&&num(x.valor)===a.valor))) return;
-    S.an.push({id:nid(),usar:!!(a.valor&&a.area),endereco:end,area:a.area?String(a.area):"",valor:a.valor?Number(a.valor).toLocaleString("pt-BR"):"",dias:a.dataAnuncio||(a.dias!=null?String(a.dias):""),link:a.link||""});nAn++;
+    S.an.push({id:nid(),usar:!!(a.valor&&a.area),endereco:end,area:a.area?String(a.area):"",valor:a.valor?Number(a.valor).toLocaleString("pt-BR"):"",dias:a.dataAnuncio||(a.dias!=null?String(a.dias):""),link:a.link||"",estado:ESTADOS.includes(a.estado)?a.estado:"",estadoMotivo:ESTADOS.includes(a.estado)?(a.estadoMotivo||""):"",estadoFonte:ESTADOS.includes(a.estado)?"claude":""});nAn++;
   });
   renderAll(); if(!S.conclusaoEditada) $("#i-concl").value=S.conclusao;
   const av=(d&&d.avisos||[]).filter(Boolean);
@@ -932,19 +1056,19 @@ $("#aiStop").onclick=()=>ctlAi&&ctlAi.abort();
 $("#aiAnalise").onclick=async()=>{
   const r=update.last||compute();
   if(!r.ok){toast("Preencha a área e os comparáveis primeiro");return}
-  const dados={hoje:new Date().toLocaleDateString("pt-BR"),imovel:S.imovel,estadoConservacao:CONS_TXT[S.params.conservacao],
+  const dados={hoje:new Date().toLocaleDateString("pt-BR"),imovel:S.imovel,estadoDoImovel:CONS_TXT[S.params.conservacao],comparacaoPorEstado:S.params.modoEstado==="mesmo"?"só comparáveis do mesmo grupo (reformado × não reformado)":"todos os comparáveis ajustados ao estado do imóvel",pesosEstadoPct:S.params.pesos,
     resultado:{valorEstimado:r.valor,faixaMin:r.min,faixaMax:r.max,precoAnuncioSugerido:r.anuncio,m2Imovel:Math.round(r.m2),medianaComparaveisM2:Math.round(r.base),ajustesPct:r.aj,ajustes:ajustesTexto(),descontoNegociacaoPct:num(S.params.desconto),valorizacaoAnualPct:num(S.params.valorizacao)},
-    vendasRegistradas:r.txs.filter(x=>x.t.usar&&x.c.valor>0).map(({t,c})=>({data:t.data,endereco:t.endereco,valor:c.valor,valorCorrigidoHoje:Math.round(c.valorHoje),m2Hoje:isFinite(c.m2)?Math.round(c.m2):null,mesmoPredio:mesmoPredio(t.endereco)})),
-    anuncios:r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0).map(({a,c})=>({endereco:a.endereco,valor:num(a.valor),area:num(a.area)||null,m2Anuncio:isFinite(c.m2)?Math.round(c.m2):null,aVenda:desdeTxt(a,c)||null,dias:c.dias,link:a.link||null,mesmoPredio:mesmoPredio(a.endereco)})),
+    vendasRegistradas:r.txs.filter(x=>x.t.usar&&x.c.valor>0).map(({t,c})=>({data:t.data,endereco:t.endereco,valor:c.valor,valorCorrigidoHoje:Math.round(c.valorHoje),m2Hoje:isFinite(c.m2)?Math.round(c.m2):null,estado:t.estado?CONS_TXT[t.estado]:"não conferido",mesmoPredio:mesmoPredio(t.endereco)})),
+    anuncios:r.ans.filter(x=>x.a.usar&&num(x.a.valor)>0).map(({a,c})=>({endereco:a.endereco,valor:num(a.valor),area:num(a.area)||null,m2Anuncio:isFinite(c.m2)?Math.round(c.m2):null,aVenda:desdeTxt(a,c)||null,dias:c.dias,link:a.link||null,estado:a.estado?CONS_TXT[a.estado]:"não conferido",motivoEstado:a.estadoMotivo||null,mesmoPredio:mesmoPredio(a.endereco)})),
     fatosCalculados:argumentos(r).map(a=>a.t)};
   const prompt=`Você é um avaliador sênior da Mosaic Homes, imobiliária boutique de alto padrão em São Paulo. Abaixo está a avaliação que um corretor montou, com vendas registradas (ITBI/Pilar), anúncios à venda (Captei) e o cálculo da ferramenta. Use SOMENTE esses dados; não invente números, endereços ou fatos.
 
 Responda APENAS com um objeto JSON, sem texto fora dele:
 {"parecer": string, "conclusao": string, "mensagem": string}
 
-- "parecer": para o corretor, de 3 a 5 frases diretas. O valor que o proprietário pede faz sentido? Qual é o argumento mais forte para a conversa (por exemplo, um anúncio igual parado há anos por um preço menor, ou o que as vendas registradas mostram)? Aponte limitações dos dados se houver (poucos comparáveis, áreas do ITBI, vendas antigas).
+- "parecer": para o corretor, de 3 a 5 frases diretas. O valor que o proprietário pede faz sentido? Qual é o argumento mais forte para a conversa (por exemplo, um anúncio igual parado há anos por um preço menor, ou o que as vendas registradas mostram)? O estado de conservação muda muito o valor: compare reformado com reformado e não reformado com não reformado, e diga isso se pesar na conclusão. Aponte limitações dos dados se houver (poucos comparáveis, estado não conferido, áreas do ITBI, vendas antigas).
 - "conclusao": um parágrafo formal para o laudo, no estilo: "Após analisarmos a localização do imóvel, sua área..., suas características e diferenciais, bem como os aspectos que podem impactar sua comercialização, além da comparação com imóveis ofertados e efetivamente negociados na região, concluímos que o valor de mercado estimado para a propriedade é de R$ X,00." Pode mencionar a faixa.
-- "mensagem": para o corretor mandar por WhatsApp ao proprietário. Cordial, em português do Brasil, sem jargão, até 120 palavras. Cite 2 ou 3 fatos concretos dos dados (vendas registradas no prédio ou na região, anúncios parados e há quanto tempo). Sugira o preço de anúncio. Termine oferecendo enviar o laudo e os links dos anúncios para ele conferir. ${S.imovel.proprietario?"Chame o proprietário pelo primeiro nome: "+S.imovel.proprietario.split(" ")[0]+".":"Não invente o nome do proprietário."}
+- "mensagem": para o corretor mandar por WhatsApp ao proprietário. Cordial, em português do Brasil, sem jargão, até 120 palavras. Cite 2 ou 3 fatos concretos dos dados (vendas registradas no prédio ou na região, anúncios parados e há quanto tempo, a diferença entre imóveis reformados e não reformados quando ela existir). Sugira o preço de anúncio. Termine oferecendo enviar o laudo e os links dos anúncios para ele conferir. ${S.imovel.proprietario?"Chame o proprietário pelo primeiro nome: "+S.imovel.proprietario.split(" ")[0]+".":"Não invente o nome do proprietário."}
 
 Dados:
 ${JSON.stringify(dados)}`;
@@ -959,7 +1083,103 @@ ${JSON.stringify(dados)}`;
   finally{b.disabled=false}
 };
 
-/* ---- site: Claude pelo servidor da Mosaic ---- */
+/* ---------- conferir estado ---------- */
+function promptEstado(a){
+  return `Você é avaliador imobiliário em São Paulo. Classifique o ESTADO DE CONSERVAÇÃO E ACABAMENTO da unidade deste anúncio, olhando as fotos internas e o texto do anúncio, se houver.
+Anúncio: ${a.endereco||"sem endereço"}${a.area?", "+a.area+" m²":""}${a.valor?", anunciado por R$ "+a.valor:""}.
+
+Categorias:
+- "reformado": reforma recente ou imóvel novo. Acabamentos atuais: porcelanato, piso vinílico ou madeira novos, cozinha planejada moderna, banheiros reformados, gesso e iluminação embutida.
+- "bom": original, mas conservado. Acabamentos da época do prédio em bom estado (taco ou piso antigo bem cuidado, azulejos e armários originais). Dá para morar sem obra.
+- "regular": precisa de pequena reforma. Pintura, pisos, cozinha ou banheiros datados e gastos.
+- "reforma": precisa de reforma grande. Muito desgaste, instalações antigas, cozinha e banheiros a refazer.
+
+Regras:
+- As fotos valem mais que o texto: anúncios às vezes dizem "reformado" sem ser.
+- Ignore fotos de áreas comuns (piscina, salão, fachada) e de plantas.
+- Se não houver fotos internas suficientes nem texto claro, use null e diga o que faltou.
+
+Responda APENAS com JSON: {"estado": "reformado"|"bom"|"regular"|"reforma"|null, "confianca": "alta"|"media"|"baixa", "motivo": string}
+"motivo": uma frase curta em português citando o que se vê (ex.: "cozinha planejada nova, porcelanato e banheiros reformados").`;
+}
+let verRow=null, verImgs=[];
+function renderVerThumbs(){
+  $("#verThumbs").innerHTML=verImgs.map((b,i)=>`<figure><img src="${URL.createObjectURL(b)}" alt="Foto ${i+1}"><button data-rmver="${i}" aria-label="Remover foto">×</button></figure>`).join("");
+}
+function addVerImgs(files){for(const f of files){if(f&&f.type&&f.type.startsWith("image/")&&verImgs.length<maxImgs) verImgs.push(f)} renderVerThumbs()}
+$("#verThumbs").addEventListener("click",e=>{const b=e.target.closest("[data-rmver]");if(b){verImgs.splice(+b.dataset.rmver,1);renderVerThumbs()}});
+$("#verFile").addEventListener("change",e=>{addVerImgs(e.target.files);e.target.value=""});
+const verDrop=$("#verDrop");
+verDrop.addEventListener("dragover",e=>{e.preventDefault();verDrop.classList.add("drag")});
+verDrop.addEventListener("dragleave",()=>verDrop.classList.remove("drag"));
+verDrop.addEventListener("drop",e=>{e.preventDefault();verDrop.classList.remove("drag");addVerImgs(e.dataTransfer.files)});
+document.addEventListener("paste",e=>{if(!$("#dlgVer").open)return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();addVerImgs(fs)}});
+function abrirVer(id){
+  const a=S.an.find(x=>x.id===id); if(!a) return;
+  verRow=a; verImgs=[]; renderVerThumbs();
+  $("#verQual").textContent=[a.endereco,a.area?fmtNumInput(a.area)+" m²":"",a.valor?brl(num(a.valor)):""].filter(Boolean).join(" · ");
+  const temLink=/^https?:\/\//i.test(a.link||"");
+  $("#verLinkWrap").hidden=!temLink; if(temLink) $("#verLink").href=a.link;
+  $("#verHelp").textContent=modoAI==="site"
+    ?(temLink?"O Claude abre o link e olha as fotos sozinho. Se o site bloquear (o Captei e alguns portais bloqueiam), abra o anúncio, tire prints das fotos internas e cole aqui.":"Sem link neste anúncio. Abra o anúncio, tire prints das fotos internas e cole aqui. Ou coloque o link na tabela.")
+    :"Abra o anúncio, tire prints das fotos internas (sala, cozinha, banheiros) e cole aqui. O Claude classifica o estado pelas fotos.";
+  $("#verRes").textContent=a.estadoMotivo?`${a.estado?EST_CURTO[a.estado]+": ":""}${a.estadoMotivo}`:"";
+  try{$("#dlgVer").showModal()}catch(e){$("#dlgVer").setAttribute("open","")}
+}
+$("#verFechar").onclick=()=>$("#dlgVer").close();
+async function conferirEstado(a,files,signal){
+  const temLink=/^https?:\/\//i.test(a.link||"");
+  if(modoAI==="site"){
+    if(!temLink&&!files.length) throw {code:"site",message:"Cole prints das fotos ou coloque o link do anúncio."};
+    return await chamarClaude(promptEstado(a),{images:files,url:temLink?a.link:null,rota:"/api/verificar",signal});
+  }
+  if(!files.length) throw {code:"site",message:"Cole prints das fotos internas do anúncio."};
+  return await sample.json(promptEstado(a),{images:files,cache:false,signal});
+}
+function aplicarEstado(a,d){
+  if(d&&ESTADOS.includes(d.estado)){
+    a.estado=d.estado; a.estadoFonte="claude"; a.estadoErro=false;
+    a.estadoMotivo=(d.motivo||"")+(d.confianca==="baixa"?" (confiança baixa, confira)":"");
+    return true;
+  }
+  a.estadoErro=true; a.estadoFonte="claude"; a.estadoMotivo=(d&&d.motivo)||"Não deu para saber pelas fotos.";
+  return false;
+}
+$("#verGo").onclick=async()=>{
+  const a=verRow; if(!a) return;
+  const b=$("#verGo"); b.disabled=true; $("#verRes").textContent="O Claude está olhando as fotos…";
+  verificando.add(a.id); renderAn(); update();
+  try{
+    const d=await conferirEstado(a,verImgs);
+    const ok=aplicarEstado(a,d);
+    $("#verRes").textContent=ok?`${EST_CURTO[a.estado]}: ${a.estadoMotivo}`:`Não deu para classificar: ${a.estadoMotivo}${d&&d.linkBloqueado?" Cole prints das fotos.":""}`;
+    if(ok) toast(`Estado: ${EST_CURTO[a.estado]}`);
+  }catch(e){$("#verRes").textContent=errMsg(e)}
+  finally{verificando.delete(a.id);b.disabled=false;renderAn();update()}
+};
+let ctlTodos=null;
+async function verificarTodos(){
+  if(modoAI!=="site"||ctlTodos) return;
+  const fila=S.an.filter(a=>a.usar&&!a.estado&&/^https?:\/\//i.test(a.link||""));
+  if(!fila.length){toast("Nenhum anúncio sem estado com link");return}
+  ctlTodos=new AbortController(); $("#btnVerTodos").disabled=true; $("#btnVerParar").hidden=false;
+  let ok=0,falha=0,i=0;
+  for(const a of fila){
+    if(ctlTodos.signal.aborted) break;
+    i++; $("#verTodosSt").textContent=`Conferindo ${i} de ${fila.length}…`;
+    verificando.add(a.id); renderAn(); update();
+    try{const d=await conferirEstado(a,[],ctlTodos.signal); aplicarEstado(a,d)?ok++:falha++}
+    catch(e){ if(e&&e.code==="cancelled"){verificando.delete(a.id);break} a.estadoErro=true;a.estadoMotivo=errMsg(e);falha++; if(e&&e.code==="site"&&/senha/i.test(e.message||"")){verificando.delete(a.id);break} }
+    verificando.delete(a.id); renderAn(); update();
+  }
+  verificando.clear(); renderAn(); update();
+  $("#verTodosSt").textContent=`${ok} conferido(s)`+(falha?`, ${falha} sem resposta. Nesses, use “Ver fotos” e cole prints.`:".");
+  ctlTodos=null; $("#btnVerTodos").disabled=false; $("#btnVerParar").hidden=true;
+}
+$("#btnVerTodos").onclick=verificarTodos;
+$("#btnVerParar").onclick=()=>ctlTodos&&ctlTodos.abort();
+
+/* ---------- Claude: no Claude (artifact) ou no site da Mosaic ---------- */
 function comprimir(file){
   return new Promise((ok,fail)=>{
     const img=new Image(), url=URL.createObjectURL(file);
@@ -997,18 +1217,34 @@ async function chamarClaude(prompt,opts){
   opts=opts||{};
   const imagens=[];
   for(const f of (opts.images||[])) imagens.push(await comprimir(f));
+  const rota=opts.rota||"/api/analisar";
   for(let tentativa=0;tentativa<2;tentativa++){
     let r;
-    try{ r=await fetch("/api/analisar",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,imagens}),signal:opts.signal}); }
+    try{ r=await fetch(rota,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,imagens,url:opts.url||null}),signal:opts.signal}); }
     catch(e){ if(e&&e.name==="AbortError") throw {code:"cancelled"}; throw {code:"site",message:"Sem conexão com o servidor. Tente de novo."}; }
     const j=await r.json().catch(()=>({}));
     if(r.status===401&&j.erro==="login"){ if(tentativa===0&&await pedirSenha()) continue; throw {code:"site",message:"Entre com a senha da Mosaic para usar o Claude."}; }
-    if(!r.ok) throw {code:"site",message:j.erro||"O Claude não conseguiu responder agora."};
+    if(!r.ok) throw {code:"site",message:j.erro||(r.status===404?"Esta parte do site não foi publicada. Confira se a pasta api foi enviada ao GitHub.":r.status===504?"O Claude demorou demais para responder. Tente de novo.":"O Claude não conseguiu responder agora.")};
     return j.dados;
   }
 }
-sample={json:chamarClaude};
-$("#ai").hidden=false; $("#aiAnBox").hidden=false; $("#aiFileBtn").hidden=false; maxImgs=6;
+function ligarAI(){
+  $("#ai").hidden=false; $("#aiAnBox").hidden=false;
+  $("#btnVerTodos").hidden=modoAI!=="site";
+  renderAn(); update();
+}
+(async()=>{
+  if(window.claude&&typeof window.claude.use==="function"){
+    try{ sample=await window.claude.use("sample"); }catch(e){sample=null}
+    if(!sample) return;
+    modoAI="artifact";
+    try{const lim=await sample.limits(); if(lim&&lim.images){$("#aiFileBtn").hidden=false;maxImgs=lim.images.maxCount||5}}catch(e){}
+    ligarAI();
+  } else if(/^https?:$/.test(location.protocol)){
+    modoAI="site"; sample={json:chamarClaude}; $("#aiFileBtn").hidden=false; maxImgs=8;
+    ligarAI();
+  }
+})();
 
 listarSalvas(); renderAll();
 })();
